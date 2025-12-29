@@ -1,0 +1,9 @@
+confluent-kafka
+redis
+fastapi
+uvicorn
+pandas
+numpy
+scikit-learn
+xgboost
+prometheus-fastapi-instrumentator
