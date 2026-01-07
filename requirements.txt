@@ -7,3 +7,5 @@ numpy
 scikit-learn
 xgboost
 prometheus-fastapi-instrumentator
+pytest
+httpx

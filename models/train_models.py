@@ -4,6 +4,7 @@ import pickle
 import xgboost as xgb
 from sklearn.decomposition import TruncatedSVD
 from sklearn.model_selection import train_test_split
+import os
 
 def train_models():
     print("Generating synthetic data...")
@@ -14,15 +15,14 @@ def train_models():
 
     users = np.random.randint(0, n_users, size=n_interactions)
     items = np.random.randint(0, n_items, size=n_interactions)
-    ratings = np.random.randint(1, 6, size=n_interactions) # Implicit feedback usually 1, but using ratings for variety
+    ratings = np.random.randint(1, 6, size=n_interactions) 
 
     df = pd.DataFrame({'user_id': users, 'item_id': items, 'rating': ratings})
     
-    # 2. Train Matrix Factorization (Candidate Generation)
+    # 2. Train Matrix Factorization
     print("Training TruncatedSVD for candidate generation...")
     user_item_matrix = df.pivot_table(index='user_id', columns='item_id', values='rating', fill_value=0)
     
-    # Ensure all items present in columns
     all_items = np.arange(n_items)
     missing_items = np.setdiff1d(all_items, user_item_matrix.columns)
     for i in missing_items:
@@ -33,17 +33,17 @@ def train_models():
     user_factors = svd.fit_transform(user_item_matrix)
     item_factors = svd.components_
 
+    # Determine paths
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    svd_path = os.path.join(current_dir, 'svd_model.pkl')
+    xgb_path = os.path.join(current_dir, 'xgb_ranker.pkl')
+
     # Save components
-    with open('../models/svd_model.pkl', 'wb') as f:
+    with open(svd_path, 'wb') as f:
         pickle.dump({'user_factors': user_factors, 'item_factors': item_factors, 'svd': svd, 'user_item_columns': user_item_matrix.columns}, f)
 
-    # 3. Train XGBoost (Ranking)
+    # 3. Train XGBoost
     print("Training XGBoost for ranking...")
-    # Feature Engineering (Context + User/Item Features)
-    # For simplicity, we'll use user latent factor + item latent factor as features for XGBoost
-    
-    # Join factors back to df
-    # Map user_id to index in matrix to get factors
     user_to_idx = {u: i for i, u in enumerate(user_item_matrix.index)}
     
     X = []
@@ -56,13 +56,12 @@ def train_models():
         
         if u in user_to_idx:
             u_idx = user_to_idx[u]
-            u_vec = user_factors[u_idx] # 20 dims
-            i_vec = item_factors[:, i] # 20 dims - assuming item_id corresponds to column index for simplicity
+            u_vec = user_factors[u_idx] 
+            i_vec = item_factors[:, i] 
             
-            # Feature vector: [user_features, item_features, dot_product]
             features = np.concatenate([u_vec, i_vec, [np.dot(u_vec, i_vec)]])
             X.append(features)
-            y.append(r) # trying to predict rating/relevance
+            y.append(r) 
             
     X = np.array(X)
     y = np.array(y)
@@ -72,13 +71,10 @@ def train_models():
     ranker = xgb.XGBRegressor(objective='reg:squarederror', n_estimators=100)
     ranker.fit(X_train, y_train)
     
-    with open('../models/xgb_ranker.pkl', 'wb') as f:
+    with open(xgb_path, 'wb') as f:
         pickle.dump(ranker, f)
         
-    print("Models trained and saved.")
+    print(f"Models trained and saved to {current_dir}")
 
 if __name__ == "__main__":
-    import os
-    if not os.path.exists('../models'):
-        os.makedirs('../models')
     train_models()

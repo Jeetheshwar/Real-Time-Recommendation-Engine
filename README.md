@@ -104,10 +104,17 @@ To simulate real-time traffic and update user profiles:
 -   **Prometheus**: [http://localhost:9090](http://localhost:9090)
 -   **Grafana**: [http://localhost:3000](http://localhost:3000) (Default login: `admin` / `admin`)
 
+## 🧪 Testing
+
+Run strict unit and integration tests using `pytest`:
+```bash
+python -m pytest
+```
+
 ## 🔮 Future Improvements (Roadmap)
 
 To make this project production-ready, the following features are planned:
--   [ ] **Unit & Integration Tests**: Add `pytest` for robust code verification.
+-   [x] **Unit & Integration Tests**: Add `pytest` for robust code verification.
 -   [ ] **Real Dataset**: Replace synthetic data with the MovieLens 100k dataset.
 -   [ ] **CI/CD**: Implement GitHub Actions for automated testing and linting.
 -   [ ] **Deployment**: Container orchestration using Kubernetes (K8s).

@@ -2,6 +2,7 @@ import pickle
 import numpy as np
 import redis
 import time
+import os
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -17,17 +18,24 @@ r = redis.Redis(host='localhost', port=6379, db=0)
 # Load Models
 print("Loading models...")
 try:
-    with open('../models/svd_model.pkl', 'rb') as f:
+    # Resolve path relative to this file
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(current_dir)
+    models_dir = os.path.join(project_root, 'models')
+    
+    svd_path = os.path.join(models_dir, 'svd_model.pkl')
+    xgb_path = os.path.join(models_dir, 'xgb_ranker.pkl')
+    
+    with open(svd_path, 'rb') as f:
         svd_data = pickle.load(f)
         user_factors = svd_data['user_factors']
         item_factors = svd_data['item_factors']
-        # user_item_columns = svd_data['user_item_columns'] # For mapping if complex
 
-    with open('../models/xgb_ranker.pkl', 'rb') as f:
+    with open(xgb_path, 'rb') as f:
         xgb_ranker = pickle.load(f)
     print("Models loaded.")
-except FileNotFoundError:
-    print("Models not found. Please run models/train_models.py first.")
+except FileNotFoundError as e:
+    print(f"Models not found at expected path: {e}")
     user_factors = None
     item_factors = None
     xgb_ranker = None
